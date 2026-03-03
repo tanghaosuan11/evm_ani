@@ -18,49 +18,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { OPCODE_NAMES, OPCODE_INFO, type OpcodeInfo } from "@/lib/opcodes";
 
-// Opcode name mapping
-const OPCODE_NAMES: Record<number, string> = {
-  0x00: "STOP", 0x01: "ADD", 0x02: "MUL", 0x03: "SUB", 0x04: "DIV",
-  0x05: "SDIV", 0x06: "MOD", 0x07: "SMOD", 0x08: "ADDMOD", 0x09: "MULMOD",
-  0x0a: "EXP", 0x0b: "SIGNEXTEND",
-  0x10: "LT", 0x11: "GT", 0x12: "SLT", 0x13: "SGT", 0x14: "EQ",
-  0x15: "ISZERO", 0x16: "AND", 0x17: "OR", 0x18: "XOR", 0x19: "NOT",
-  0x1a: "BYTE", 0x1b: "SHL", 0x1c: "SHR", 0x1d: "SAR",
-  0x20: "KECCAK256",
-  0x30: "ADDRESS", 0x31: "BALANCE", 0x32: "ORIGIN", 0x33: "CALLER",
-  0x34: "CALLVALUE", 0x35: "CALLDATALOAD", 0x36: "CALLDATASIZE",
-  0x37: "CALLDATACOPY", 0x38: "CODESIZE", 0x39: "CODECOPY", 0x3a: "GASPRICE",
-  0x3b: "EXTCODESIZE", 0x3c: "EXTCODECOPY", 0x3d: "RETURNDATASIZE",
-  0x3e: "RETURNDATACOPY", 0x3f: "EXTCODEHASH",
-  0x40: "BLOCKHASH", 0x41: "COINBASE", 0x42: "TIMESTAMP", 0x43: "NUMBER",
-  0x44: "PREVRANDAO", 0x45: "GASLIMIT", 0x46: "CHAINID", 0x47: "SELFBALANCE",
-  0x48: "BASEFEE", 0x49: "BLOBHASH", 0x4a: "BLOBBASEFEE",
-  0x50: "POP", 0x51: "MLOAD", 0x52: "MSTORE", 0x53: "MSTORE8",
-  0x54: "SLOAD", 0x55: "SSTORE", 0x56: "JUMP", 0x57: "JUMPI",
-  0x58: "PC", 0x59: "MSIZE", 0x5a: "GAS", 0x5b: "JUMPDEST",
-  0x5c: "TLOAD", 0x5d: "TSTORE", 0x5e: "MCOPY", 0x5f: "PUSH0",
-  0x60: "PUSH1", 0x61: "PUSH2", 0x62: "PUSH3", 0x63: "PUSH4",
-  0x64: "PUSH5", 0x65: "PUSH6", 0x66: "PUSH7", 0x67: "PUSH8",
-  0x68: "PUSH9", 0x69: "PUSH10", 0x6a: "PUSH11", 0x6b: "PUSH12",
-  0x6c: "PUSH13", 0x6d: "PUSH14", 0x6e: "PUSH15", 0x6f: "PUSH16",
-  0x70: "PUSH17", 0x71: "PUSH18", 0x72: "PUSH19", 0x73: "PUSH20",
-  0x74: "PUSH21", 0x75: "PUSH22", 0x76: "PUSH23", 0x77: "PUSH24",
-  0x78: "PUSH25", 0x79: "PUSH26", 0x7a: "PUSH27", 0x7b: "PUSH28",
-  0x7c: "PUSH29", 0x7d: "PUSH30", 0x7e: "PUSH31", 0x7f: "PUSH32",
-  0x80: "DUP1", 0x81: "DUP2", 0x82: "DUP3", 0x83: "DUP4",
-  0x84: "DUP5", 0x85: "DUP6", 0x86: "DUP7", 0x87: "DUP8",
-  0x88: "DUP9", 0x89: "DUP10", 0x8a: "DUP11", 0x8b: "DUP12",
-  0x8c: "DUP13", 0x8d: "DUP14", 0x8e: "DUP15", 0x8f: "DUP16",
-  0x90: "SWAP1", 0x91: "SWAP2", 0x92: "SWAP3", 0x93: "SWAP4",
-  0x94: "SWAP5", 0x95: "SWAP6", 0x96: "SWAP7", 0x97: "SWAP8",
-  0x98: "SWAP9", 0x99: "SWAP10", 0x9a: "SWAP11", 0x9b: "SWAP12",
-  0x9c: "SWAP13", 0x9d: "SWAP14", 0x9e: "SWAP15", 0x9f: "SWAP16",
-  0xa0: "LOG0", 0xa1: "LOG1", 0xa2: "LOG2", 0xa3: "LOG3", 0xa4: "LOG4",
-  0xf0: "CREATE", 0xf1: "CALL", 0xf2: "CALLCODE", 0xf3: "RETURN",
-  0xf4: "DELEGATECALL", 0xf5: "CREATE2", 0xfa: "STATICCALL",
-  0xfd: "REVERT", 0xfe: "INVALID", 0xff: "SELFDESTRUCT",
-};
+// Transaction calldata
+const TX_CALLDATA = "0x769c02d50000000000000000000000000000000000000000000000000000000000000001";
 
 // Get push size from opcode
 function getPushSize(opcode: number): number {
@@ -413,6 +374,10 @@ export default function Home() {
           <Badge variant="outline" className="text-xs">
             Context: {currentStepData?.context_id}
           </Badge>
+          <span className="flex items-center gap-1 text-xs font-mono border rounded px-2 py-0.5 bg-muted/50">
+            <span className="text-muted-foreground shrink-0">calldata:</span>
+            <span className="text-foreground">{TX_CALLDATA}</span>
+          </span>
         </div>
       </div>
 
@@ -557,95 +522,165 @@ export default function Home() {
 
           <ResizableHandle withHandle />
 
-          {/* 右侧 - Storage & Info */}
+          {/* 右侧 - Storage & Opcode 解释 */}
           <ResizablePanel defaultSize={30} minSize={15}>
             <ResizablePanelGroup direction="vertical">
-              {/* Storage */}
-              <ResizablePanel defaultSize={50} minSize={15}>
-                <Card className="flex h-full min-h-0 flex-col rounded-none border-0 border-b">
-                  <CardHeader className="flex-shrink-0 pb-2">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                      <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
-                      Storage
-                      <Badge variant="outline" className="ml-auto">
-                        {Object.keys(currentStorage).length} slots
-                      </Badge>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="relative flex-1 min-h-0 p-0">
-                    <div className="absolute inset-0 overflow-auto">
-                      <div className="space-y-1 p-2">
-                        {Object.entries(currentStorage).map(([key, value], index) => (
-                          <div
-                            key={index}
-                            className="rounded bg-muted/50 p-2 font-mono text-xs"
-                          >
-                            <div className="text-muted-foreground truncate">Key: {key}</div>
-                            <div className="truncate">Val: {value}</div>
-                          </div>
-                        ))}
-                        {Object.keys(currentStorage).length === 0 && (
-                          <div className="py-8 text-center text-sm text-muted-foreground">
-                            No storage accessed
-                          </div>
-                        )}
+            {/* Storage */}
+            <ResizablePanel defaultSize={35} minSize={15}>
+              <Card className="flex h-full min-h-0 flex-col rounded-none border-0 border-b">
+                <CardHeader className="flex-shrink-0 pb-2">
+                  <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                    <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
+                    Storage
+                    <Badge variant="outline" className="ml-auto">
+                      {Object.keys(currentStorage).length} slots
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="relative flex-1 min-h-0 p-0">
+                  <div className="absolute inset-0 overflow-auto">
+                    <div className="space-y-1 p-2">
+                      {Object.entries(currentStorage).map(([key, value], index) => (
+                        <div
+                          key={index}
+                          className="rounded bg-muted/50 p-2 font-mono text-xs"
+                        >
+                          <div className="text-muted-foreground truncate">Key: {key}</div>
+                          <div className="truncate">Val: {String(value)}</div>
+                        </div>
+                      ))}
+                      {Object.keys(currentStorage).length === 0 && (
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                          No storage accessed
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </ResizablePanel>
+
+            <ResizableHandle withHandle />
+
+            {/* Opcode 解释 */}
+            <ResizablePanel defaultSize={65} minSize={20}>
+            <Card className="flex h-full min-h-0 flex-col rounded-none border-0">
+              <CardHeader className="flex-shrink-0 pb-2">
+                <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                  <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
+                  Opcode 解释
+                  <Badge variant="outline" className="ml-auto font-mono">
+                    0x{currentStepData?.opcode?.toString(16).padStart(2, "0")}
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="relative flex-1 min-h-0 p-0">
+                <div className="absolute inset-0 overflow-auto">
+                  <div className="space-y-3 p-3">
+                    {/* Opcode 名称 */}
+                    <div className="rounded-lg bg-gradient-to-r from-blue-500/10 to-purple-500/10 p-3">
+                      <div className="text-lg font-bold text-foreground">
+                        {OPCODE_NAMES[currentStepData?.opcode] || "UNKNOWN"}
+                      </div>
+                      <div className="mt-1 text-sm text-muted-foreground">
+                        {OPCODE_INFO[currentStepData?.opcode]?.description || "未知操作码"}
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              </ResizablePanel>
 
-              <ResizableHandle withHandle />
-
-              {/* Frame Info */}
-              <ResizablePanel defaultSize={50} minSize={20}>
-                <Card className="flex h-full min-h-0 flex-col rounded-none border-0">
-                  <CardHeader className="flex-shrink-0 pb-2">
-                    <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                      <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
-                      Frame Info
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="relative flex-1 min-h-0 p-0">
-                    <div className="absolute inset-0 overflow-auto">
-                      <div className="space-y-2 p-2">
-                        <div className="rounded border bg-muted/30 p-2 text-xs">
-                          <div className="mb-1 flex items-center gap-2">
-                            <Badge variant="secondary" className="text-[10px]">
-                              Frame #{activeFrameId}
-                            </Badge>
-                            {activeFrame?.isCreate && (
-                              <Badge variant="outline" className="text-[10px]">
-                                CREATE
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="space-y-1 text-muted-foreground">
-                            <div className="font-mono text-[10px] break-all">
-                              Address: {activeFrame?.address}
+                    {/* Stack 输入输出 */}
+                    {OPCODE_INFO[currentStepData?.opcode] && (
+                      <div className="rounded border bg-muted/30 p-3">
+                        <div className="mb-2 text-xs font-medium text-muted-foreground">栈操作</div>
+                        <div className="space-y-2">
+                          {OPCODE_INFO[currentStepData?.opcode].stackInput.length > 0 && (
+                            <div className="space-y-1">
+                              <div className="text-xs text-red-400 mb-1">输入 (执行前消耗):</div>
+                              {OPCODE_INFO[currentStepData?.opcode].stackInput.map((input, i) => {
+                                const stackVal = currentStack[currentStack.length - 1 - i];
+                                return (
+                                  <div key={i} className="flex items-center gap-2 rounded bg-red-500/10 px-2 py-1">
+                                    <span className="text-[10px] text-muted-foreground w-12 shrink-0">stack[{i}]</span>
+                                    <span className="text-xs font-medium text-red-300 w-16 shrink-0">{input}</span>
+                                    <span className="text-[10px] font-mono text-foreground truncate">
+                                      {stackVal !== undefined ? formatStackValue(stackVal) : "—"}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                             </div>
-                            <div>
-                              Total opcodes: {activeFrame?.opcodes.length}
+                          )}
+                          {OPCODE_INFO[currentStepData?.opcode].stackOutput.length > 0 && (
+                            <div className="space-y-1">
+                              <div className="text-xs text-green-400 mb-1">输出 (执行后压栈):</div>
+                              {OPCODE_INFO[currentStepData?.opcode].stackOutput.map((output, i) => (
+                                <div key={i} className="flex items-center gap-2 rounded bg-green-500/10 px-2 py-1">
+                                  <span className="text-[10px] text-muted-foreground w-12 shrink-0">stack[{i}]</span>
+                                  <span className="text-xs font-medium text-green-300">{output}</span>
+                                </div>
+                              ))}
                             </div>
-                            <div>
-                              Steps in frame: {activeFrame?.steps.length}
-                            </div>
-                          </div>
+                          )}
+                          {OPCODE_INFO[currentStepData?.opcode].stackInput.length === 0 && 
+                           OPCODE_INFO[currentStepData?.opcode].stackOutput.length === 0 && (
+                            <div className="text-xs text-muted-foreground">无栈操作</div>
+                          )}
                         </div>
-                        
-                        <div className="rounded border bg-muted/30 p-2 text-xs">
-                          <div className="mb-1 text-muted-foreground">Current Step</div>
-                          <div className="space-y-0.5">
-                            <div>Global step: {currentStepData?.step_count}</div>
-                            <div>PC: {currentStepData?.pc}</div>
-                            <div>Opcode: {OPCODE_NAMES[currentStepData?.opcode] || "UNKNOWN"} (0x{currentStepData?.opcode?.toString(16)})</div>
-                          </div>
+                      </div>
+                    )}
+
+                    {/* Memory 影响 */}
+                    {OPCODE_INFO[currentStepData?.opcode]?.memoryEffect && (
+                      <div className="rounded border bg-muted/30 p-3">
+                        <div className="mb-1 text-xs font-medium text-muted-foreground">内存影响</div>
+                        <div className="text-xs">{OPCODE_INFO[currentStepData?.opcode].memoryEffect}</div>
+                      </div>
+                    )}
+
+                    {/* Storage 影响 */}
+                    {OPCODE_INFO[currentStepData?.opcode]?.storageEffect && (
+                      <div className="rounded border bg-muted/30 p-3">
+                        <div className="mb-1 text-xs font-medium text-muted-foreground">存储影响</div>
+                        <div className="text-xs">{OPCODE_INFO[currentStepData?.opcode].storageEffect}</div>
+                      </div>
+                    )}
+
+                    {/* Gas 消耗 */}
+                    <div className="rounded border bg-muted/30 p-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-muted-foreground">Gas 消耗</span>
+                        <Badge variant="secondary" className="font-mono">
+                          {OPCODE_INFO[currentStepData?.opcode]?.gas || "?"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    {/* 当前步骤信息 */}
+                    <div className="rounded border border-dashed bg-muted/20 p-3">
+                      <div className="mb-1 text-xs font-medium text-muted-foreground">当前状态</div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <span className="text-muted-foreground">PC: </span>
+                          <span className="font-mono">{currentStepData?.pc}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Step: </span>
+                          <span className="font-mono">{currentStepData?.step_count}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Frame: </span>
+                          <span className="font-mono">#{activeFrameId}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">栈深: </span>
+                          <span className="font-mono">{currentStack.length}</span>
                         </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              </ResizablePanel>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            </ResizablePanel>
             </ResizablePanelGroup>
           </ResizablePanel>
         </ResizablePanelGroup>
