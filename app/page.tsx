@@ -226,6 +226,26 @@ export default function Home() {
   const currentMemory = formatMemory(currentStepData?.memory || []);
   const currentStorage = currentStepData?.storage || {};
 
+  // Returndata: extracted from memory using stack[0]=offset, stack[1]=size
+  // Only meaningful when opcode is RETURN(0xf3) or REVERT(0xfd)
+  const returnData = useMemo(() => {
+    const op = currentStepData?.opcode;
+    if (op !== 0xf3 && op !== 0xfd) return null;
+    const stack = currentStepData?.stack ?? [];
+    const memory = currentStepData?.memory ?? [];
+    const offset = parseInt(stack[stack.length - 1] ?? "0", 16);
+    const size = parseInt(stack[stack.length - 2] ?? "0", 16);
+    if (isNaN(offset) || isNaN(size) || size === 0) return null;
+    const bytes = memory.slice(offset, offset + size);
+    const hex = bytes.map(b => b.toString(16).padStart(2, "0"));
+    return {
+      offset,
+      size,
+      raw: "0x" + hex.join(""),
+      isRevert: op === 0xfd,
+    };
+  }, [currentStepData]);
+
   const goToStart = useCallback(() => {
     setCurrentStep(0);
     setIsPlaying(false);
@@ -495,23 +515,32 @@ export default function Home() {
                   </CardHeader>
                   <CardContent className="relative flex-1 min-h-0 p-0">
                     <div className="absolute inset-0 overflow-auto">
-                      <div className="space-y-0.5 p-2">
-                        {currentMemory.map((mem, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center gap-2 rounded px-2 py-1 font-mono text-xs hover:bg-muted/50"
-                          >
-                            <span className="w-10 text-muted-foreground">
-                              {mem.offset}
-                            </span>
-                            <span className="flex-1 break-all">{mem.value}</span>
-                          </div>
-                        ))}
-                        {currentMemory.length === 0 && (
-                          <div className="py-8 text-center text-sm text-muted-foreground">
-                            Memory is empty
-                          </div>
-                        )}
+                      <div className="p-2">
+                        {/* Byte column position header */}
+                        <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background px-2 py-1 font-mono text-xs text-muted-foreground mb-0.5">
+                          <span className="w-10" />
+                          <span className="flex-1 break-all">
+                            {Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0")).join(" ")}
+                          </span>
+                        </div>
+                        <div className="space-y-0.5">
+                          {currentMemory.map((mem, index) => (
+                            <div
+                              key={index}
+                              className="flex items-center gap-2 rounded px-2 py-1 font-mono text-xs hover:bg-muted/50"
+                            >
+                              <span className="w-10 text-muted-foreground">
+                                {mem.offset}
+                              </span>
+                              <span className="flex-1 break-all">{mem.value}</span>
+                            </div>
+                          ))}
+                          {currentMemory.length === 0 && (
+                            <div className="py-8 text-center text-sm text-muted-foreground">
+                              Memory is empty
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -562,8 +591,47 @@ export default function Home() {
 
             <ResizableHandle withHandle />
 
+            {/* Returndata */}
+            <ResizablePanel defaultSize={25} minSize={15}>
+              <Card className="flex h-full min-h-0 flex-col rounded-none border-0 border-b">
+                <CardHeader className="flex-shrink-0 pb-2">
+                  <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                    <span className={`inline-block h-2 w-2 rounded-full ${returnData?.isRevert ? "bg-red-500" : "bg-teal-500"}`} />
+                    Returndata
+                    {returnData && (
+                      <Badge variant="outline" className="ml-auto">
+                        {returnData.size} bytes
+                      </Badge>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="relative flex-1 min-h-0 p-0">
+                  <div className="absolute inset-0 overflow-auto">
+                    {!returnData ? (
+                      <div className="py-6 text-center text-xs text-muted-foreground">
+                        {currentStepData?.opcode === 0xf3 || currentStepData?.opcode === 0xfd
+                          ? "size = 0"
+                          : "等待 RETURN / REVERT"}
+                      </div>
+                    ) : (
+                      <div className="space-y-2 p-2">
+                        <div className="rounded bg-muted/50 p-2 font-mono text-xs leading-relaxed break-all">
+                          {returnData.raw}
+                        </div>
+                        <div className="rounded border border-dashed p-2 font-mono text-[10px] break-all text-muted-foreground">
+                          offset={returnData.offset} · size={returnData.size}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </ResizablePanel>
+
+            <ResizableHandle withHandle />
+
             {/* Opcode 解释 */}
-            <ResizablePanel defaultSize={65} minSize={20}>
+            <ResizablePanel defaultSize={40} minSize={20}>
             <Card className="flex h-full min-h-0 flex-col rounded-none border-0">
               <CardHeader className="flex-shrink-0 pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-medium">
